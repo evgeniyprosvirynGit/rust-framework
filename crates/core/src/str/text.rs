@@ -105,30 +105,32 @@ pub(super) fn pad(value: &str, width: usize, pad: char, side: Side) -> String {
 }
 
 pub(super) fn word_wrap(value: &str, width: usize) -> String {
-    value
-        .split('\n')
-        .map(|line| {
-            let mut wrapped = String::with_capacity(line.len());
-            let mut length = 0;
-            for (index, word) in line.split(' ').enumerate() {
-                let word_length = word.chars().count();
-                if index > 0 {
-                    // Break only after something, so a leading or repeated space doesn't make an empty line...
-                    if length > 0 && length + 1 + word_length > width {
-                        wrapped.push('\n');
-                        length = 0;
-                    } else {
-                        wrapped.push(' ');
-                        length += 1;
-                    }
+    let mut wrapped = String::with_capacity(value.len());
+
+    for (line_index, line) in value.split('\n').enumerate() {
+        if line_index > 0 {
+            wrapped.push('\n');
+        }
+
+        let mut length = 0;
+        for (index, word) in line.split(' ').enumerate() {
+            let word_length = word.chars().count();
+            if index > 0 {
+                // Break only after something, so a leading or repeated space doesn't make an empty line...
+                if length > 0 && length + 1 + word_length > width {
+                    wrapped.push('\n');
+                    length = 0;
+                } else {
+                    wrapped.push(' ');
+                    length += 1;
                 }
-                wrapped.push_str(word);
-                length += word_length;
             }
-            wrapped
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+            wrapped.push_str(word);
+            length += word_length;
+        }
+    }
+
+    wrapped
 }
 
 pub(super) fn squish(value: &str) -> String {
@@ -287,6 +289,12 @@ mod tests {
     #[case("Short", 20, "Short")]
     #[case(" indented line", 8, " indented\nline")]
     #[case("two  spaces", 3, "two\n spaces")]
+    #[case("", 0, "")]
+    #[case("\n\n", 0, "\n\n")]
+    #[case("hello\n\nworld\n", 4, "hello\n\nworld\n")]
+    #[case("你好 世界", 2, "你好\n世界")]
+    #[case("a b", 0, "a\nb")]
+    #[case(" a  b ", 2, " a\n b\n")]
     fn word_wrap_breaks_lines_at_spaces(#[case] value: &str, #[case] width: usize, #[case] expected: &str) {
         assert_eq!(word_wrap(value, width), expected);
     }
